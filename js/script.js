@@ -86,6 +86,22 @@ function initCarousel() {
   prevImg.addEventListener("click", function () { goTo(current - 1); });
   nextImg.addEventListener("click", function () { goTo(current + 1); });
 
+  // Swipe left/right on touch screens
+  var touchX = null, touchY = null;
+  root.addEventListener("touchstart", function (e) {
+    touchX = e.touches[0].clientX;
+    touchY = e.touches[0].clientY;
+  }, { passive: true });
+  root.addEventListener("touchend", function (e) {
+    if (touchX === null) return;
+    var dx = e.changedTouches[0].clientX - touchX;
+    var dy = e.changedTouches[0].clientY - touchY;
+    touchX = touchY = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+      goTo(dx < 0 ? current + 1 : current - 1);
+    }
+  }, { passive: true });
+
   root.addEventListener("keydown", function (e) {
     if (e.key === "ArrowLeft") goTo(current - 1);
     if (e.key === "ArrowRight") goTo(current + 1);
