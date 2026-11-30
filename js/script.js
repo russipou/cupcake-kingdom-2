@@ -52,7 +52,7 @@ function initHeroSprinkles() {
     canvas.width = width * ratio;
     canvas.height = height * ratio;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    var target = Math.round(Math.min(45, Math.max(18, width / 30)));
+    var target = Math.round(Math.min(120, Math.max(50, width / 11)));
     while (sprinkles.length < target) sprinkles.push(makeSprinkle(true));
     sprinkles.length = target;
   }
@@ -110,7 +110,7 @@ function initSprinkleBurst() {
       var cx = rect.left + rect.width / 2;
       var cy = rect.top + rect.height / 2;
 
-      for (var i = 0; i < 26; i++) {
+      for (var i = 0; i < 50; i++) {
         var bit = document.createElement("span");
         bit.className = "sprinkle-bit";
         bit.style.left = cx + "px";
