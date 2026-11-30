@@ -32,6 +32,9 @@ function initHeroSprinkles() {
   var sprinkles = [];
   var width = 0, height = 0, running = false, lastTime = 0;
 
+  var MAX_TRAIL = 70;   // cap on extra sprinkles dropped by the mouse / taps
+  var trailCount = 0, lastDrop = 0;
+
   function makeSprinkle(startAnywhere) {
     return {
       x: Math.random() * width,
@@ -52,7 +55,9 @@ function initHeroSprinkles() {
     canvas.width = width * ratio;
     canvas.height = height * ratio;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    var target = Math.round(Math.min(120, Math.max(50, width / 11)));
+    var target = Math.round(Math.min(80, Math.max(35, width / 16)));
+    sprinkles = sprinkles.filter(function (s) { return !s.trail; });
+    trailCount = 0;
     while (sprinkles.length < target) sprinkles.push(makeSprinkle(true));
     sprinkles.length = target;
   }
@@ -62,11 +67,15 @@ function initHeroSprinkles() {
     var dt = Math.min((time - lastTime) / 1000 || 0, 0.05);
     lastTime = time;
     ctx.clearRect(0, 0, width, height);
-    sprinkles.forEach(function (s, i) {
+    for (var i = sprinkles.length - 1; i >= 0; i--) {
+      var s = sprinkles[i];
       s.y += s.speed * dt;
       s.x += s.drift * dt;
       s.angle += s.spin * dt;
-      if (s.y > height + 20) sprinkles[i] = s = makeSprinkle(false);
+      if (s.y > height + 20) {
+        if (s.trail) { sprinkles.splice(i, 1); trailCount--; continue; }
+        sprinkles[i] = s = makeSprinkle(false);
+      }
       ctx.save();
       ctx.translate(s.x, s.y);
       ctx.rotate(s.angle);
@@ -77,12 +86,46 @@ function initHeroSprinkles() {
       else ctx.rect(-s.len / 2, -2, s.len, 4);
       ctx.fill();
       ctx.restore();
-    });
+    }
     requestAnimationFrame(frame);
   }
 
   function start() { if (!running) { running = true; lastTime = performance.now(); requestAnimationFrame(frame); } }
   function stop() { running = false; }
+
+  // Drop sprinkles from a point (the mouse position, or where a finger taps)
+  function dropAt(x, y, count) {
+    for (var n = 0; n < count && trailCount < MAX_TRAIL; n++) {
+      var s = makeSprinkle(false);
+      s.x = x + (Math.random() - 0.5) * 14;
+      s.y = y + (Math.random() - 0.5) * 14;
+      s.speed = 60 + Math.random() * 60;
+      s.drift = (Math.random() - 0.5) * 50;
+      s.spin = (Math.random() - 0.5) * 6;
+      s.trail = true;
+      sprinkles.push(s);
+      trailCount++;
+    }
+  }
+
+  function localPoint(e) {
+    var rect = hero.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  hero.addEventListener("pointermove", function (e) {
+    if (e.pointerType !== "mouse") return;
+    var now = performance.now();
+    if (now - lastDrop < 35) return;   // a steady trail, not a flood
+    lastDrop = now;
+    var p = localPoint(e);
+    dropAt(p.x, p.y, 1);
+  });
+
+  hero.addEventListener("pointerdown", function (e) {
+    var p = localPoint(e);
+    dropAt(p.x, p.y, e.pointerType === "mouse" ? 6 : 10);
+  });
 
   resize();
   window.addEventListener("resize", resize);
