@@ -301,10 +301,13 @@ section { padding: 5.5rem 0; scroll-margin-top: 88px; }
 .about-card p { color: #7a5f77; font-size: 0.95rem; margin: 0; }
 
 /* Fun-facts ribbon: a tilted pink band that scrolls sideways forever */
+/* The ribbon doubles as the divider between About (cream) and the gallery (white) */
+.about { padding-bottom: 0; }
 .ribbon-wrap {
   overflow: hidden;
   padding: 3rem 0;
-  margin-top: 0.4rem;
+  margin-top: 1.5rem;
+  background: linear-gradient(180deg, var(--cream) 50%, var(--white) 50%);
 }
 .ribbon {
   width: 106%;
