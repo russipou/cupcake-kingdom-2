@@ -9,8 +9,53 @@ document.addEventListener("DOMContentLoaded", function () {
   initContactForm();
   initHeroSprinkles();
   initSprinkleBurst();
-  initCountUp();
+  initFactsRibbon();
 });
+
+/* ---------------------------------------------------------
+   Fun-facts ribbon
+   Repeats the facts until they fill the screen, then
+   doubles them so the CSS animation can loop seamlessly.
+--------------------------------------------------------- */
+function initFactsRibbon() {
+  var ribbon = document.getElementById("factsRibbon");
+  if (!ribbon || prefersReducedMotion()) return;
+
+  var track = ribbon.querySelector(".ribbon-track");
+  var set = track.querySelector(".ribbon-set");
+  var original = Array.prototype.slice.call(set.children);
+
+  function build() {
+    // reset to the original facts
+    track.querySelectorAll(".ribbon-set").forEach(function (el, i) { if (i > 0) el.remove(); });
+    set.innerHTML = "";
+    original.forEach(function (li) { set.appendChild(li); });
+
+    // repeat facts until one set is wider than the ribbon
+    var guard = 0;
+    while (set.scrollWidth < ribbon.clientWidth && guard++ < 20) {
+      original.forEach(function (li) {
+        var copy = li.cloneNode(true);
+        copy.setAttribute("aria-hidden", "true");
+        set.appendChild(copy);
+      });
+    }
+
+    // second identical set for the seamless loop
+    var twin = set.cloneNode(true);
+    twin.setAttribute("aria-hidden", "true");
+    track.appendChild(twin);
+
+    // keep a gentle, constant speed whatever the screen size (~45px per second)
+    track.style.setProperty("--ribbon-duration", Math.round(set.scrollWidth / 45) + "s");
+  }
+
+  build();
+  var lastWidth = window.innerWidth;
+  window.addEventListener("resize", function () {
+    if (window.innerWidth !== lastWidth) { lastWidth = window.innerWidth; build(); }
+  });
+}
 
 var SPRINKLE_COLOURS = ["#FF3E9A", "#22CFCF", "#FFC94A", "#FF8CC6", "#FFFFFF", "#B57BFF"];
 
@@ -179,42 +224,6 @@ function initSprinkleBurst() {
         if (target) target.scrollIntoView({ behavior: "smooth" });
       }, 450);
     });
-  });
-}
-
-/* ---------------------------------------------------------
-   Fun-facts numbers count up when they scroll into view
---------------------------------------------------------- */
-function initCountUp() {
-  var numbers = document.querySelectorAll(".stat-number[data-count]");
-  if (!numbers.length || prefersReducedMotion() || !("IntersectionObserver" in window)) return;
-
-  function run(el) {
-    var end = parseInt(el.getAttribute("data-count"), 10);
-    var suffix = el.getAttribute("data-suffix") || "";
-    var duration = 1600, startTime = null;
-    function step(time) {
-      if (!startTime) startTime = time;
-      var t = Math.min((time - startTime) / duration, 1);
-      var eased = 1 - Math.pow(1 - t, 3);
-      el.textContent = Math.round(end * eased) + suffix;
-      if (t < 1) requestAnimationFrame(step);
-    }
-    requestAnimationFrame(step);
-  }
-
-  var observer = new IntersectionObserver(function (entries) {
-    entries.forEach(function (entry) {
-      if (entry.isIntersecting) {
-        run(entry.target);
-        observer.unobserve(entry.target);
-      }
-    });
-  }, { threshold: 0.6 });
-
-  numbers.forEach(function (el) {
-    el.textContent = "0" + (el.getAttribute("data-suffix") || "");
-    observer.observe(el);
   });
 }
 
