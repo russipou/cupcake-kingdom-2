@@ -42,6 +42,7 @@
   <section class="hero" id="home">
     <div class="hero-bg" style="background-image:url('assets/images/hero-bg.jpg');"></div>
     <div class="hero-fade"></div>
+    <canvas class="hero-sprinkles" id="heroSprinkles" aria-hidden="true"></canvas>
     <div class="container hero-inner">
       <div class="hero-text">
         <span class="eyebrow">🎉 Cupcakes by Libby</span>
@@ -86,6 +87,23 @@
           <span class="emoji">💯</span>
           <h3>Made With Precision</h3>
           <p>Careful, consistent decorating so every cupcake in the box looks its best.</p>
+        </div>
+      </div>
+
+      <!-- FUN FACTS — PLACEHOLDER NUMBERS: replace with real figures before going live.
+           data-count is the number it counts up to; data-suffix is added after it (e.g. "+" or "%"). -->
+      <div class="stats reveal">
+        <div class="stat">
+          <span class="stat-number" data-count="500" data-suffix="+">500+</span>
+          <span class="stat-label">Cupcakes baked</span>
+        </div>
+        <div class="stat">
+          <span class="stat-number" data-count="50" data-suffix="+">50+</span>
+          <span class="stat-label">Happy celebrations</span>
+        </div>
+        <div class="stat">
+          <span class="stat-number" data-count="100" data-suffix="%">100%</span>
+          <span class="stat-label">Hand-decorated</span>
         </div>
       </div>
     </div>
@@ -179,7 +197,7 @@
         </ul>
 
         <p class="price-note">Toppers, themes and decorations add to the price depending on the design. Get in touch for a free quote.</p>
-        <a href="#contact" class="btn btn-pink">Get a Quote</a>
+        <a href="#contact" class="btn btn-pink" data-sprinkle-burst>Get a Quote</a>
       </div>
     </div>
   </section>

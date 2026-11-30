@@ -7,7 +7,173 @@ document.addEventListener("DOMContentLoaded", function () {
   initCarousel();
   initScrollReveal();
   initContactForm();
+  initHeroSprinkles();
+  initSprinkleBurst();
+  initCountUp();
 });
+
+var SPRINKLE_COLOURS = ["#FF3E9A", "#22CFCF", "#FFC94A", "#FF8CC6", "#FFFFFF", "#B57BFF"];
+
+function prefersReducedMotion() {
+  return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/* ---------------------------------------------------------
+   Falling sprinkles in the hero
+   Drawn on a canvas; pauses when the hero is off screen and
+   is skipped entirely for visitors who prefer less motion.
+--------------------------------------------------------- */
+function initHeroSprinkles() {
+  var canvas = document.getElementById("heroSprinkles");
+  if (!canvas || !canvas.getContext || prefersReducedMotion()) return;
+
+  var ctx = canvas.getContext("2d");
+  var hero = canvas.parentElement;
+  var sprinkles = [];
+  var width = 0, height = 0, running = false, lastTime = 0;
+
+  function makeSprinkle(startAnywhere) {
+    return {
+      x: Math.random() * width,
+      y: startAnywhere ? Math.random() * height : -20,
+      len: 8 + Math.random() * 6,
+      speed: 25 + Math.random() * 35,          // pixels per second
+      drift: (Math.random() - 0.5) * 20,
+      angle: Math.random() * Math.PI,
+      spin: (Math.random() - 0.5) * 2,
+      colour: SPRINKLE_COLOURS[Math.floor(Math.random() * SPRINKLE_COLOURS.length)]
+    };
+  }
+
+  function resize() {
+    var ratio = window.devicePixelRatio || 1;
+    width = hero.clientWidth;
+    height = hero.clientHeight;
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    var target = Math.round(Math.min(45, Math.max(18, width / 30)));
+    while (sprinkles.length < target) sprinkles.push(makeSprinkle(true));
+    sprinkles.length = target;
+  }
+
+  function frame(time) {
+    if (!running) return;
+    var dt = Math.min((time - lastTime) / 1000 || 0, 0.05);
+    lastTime = time;
+    ctx.clearRect(0, 0, width, height);
+    sprinkles.forEach(function (s, i) {
+      s.y += s.speed * dt;
+      s.x += s.drift * dt;
+      s.angle += s.spin * dt;
+      if (s.y > height + 20) sprinkles[i] = s = makeSprinkle(false);
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.angle);
+      ctx.globalAlpha = 0.85;
+      ctx.fillStyle = s.colour;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(-s.len / 2, -2, s.len, 4, 2);
+      else ctx.rect(-s.len / 2, -2, s.len, 4);
+      ctx.fill();
+      ctx.restore();
+    });
+    requestAnimationFrame(frame);
+  }
+
+  function start() { if (!running) { running = true; lastTime = performance.now(); requestAnimationFrame(frame); } }
+  function stop() { running = false; }
+
+  resize();
+  window.addEventListener("resize", resize);
+
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(function (entries) {
+      entries[0].isIntersecting ? start() : stop();
+    }).observe(hero);
+  } else {
+    start();
+  }
+}
+
+/* ---------------------------------------------------------
+   Sprinkle burst on buttons marked data-sprinkle-burst
+   (the "Get a Quote" button), then scroll to the link.
+--------------------------------------------------------- */
+function initSprinkleBurst() {
+  document.querySelectorAll("[data-sprinkle-burst]").forEach(function (btn) {
+    btn.addEventListener("click", function (e) {
+      if (prefersReducedMotion() || !document.body.animate) return; // plain jump
+
+      e.preventDefault();
+      var rect = btn.getBoundingClientRect();
+      var cx = rect.left + rect.width / 2;
+      var cy = rect.top + rect.height / 2;
+
+      for (var i = 0; i < 26; i++) {
+        var bit = document.createElement("span");
+        bit.className = "sprinkle-bit";
+        bit.style.left = cx + "px";
+        bit.style.top = cy + "px";
+        bit.style.background = SPRINKLE_COLOURS[i % SPRINKLE_COLOURS.length];
+        document.body.appendChild(bit);
+
+        var angle = Math.random() * Math.PI * 2;
+        var dist = 60 + Math.random() * 90;
+        var dx = Math.cos(angle) * dist;
+        var dy = Math.sin(angle) * dist - 30;
+        var rot = Math.random() * 720 - 360;
+
+        bit.animate([
+          { transform: "translate(-50%, -50%) rotate(0deg)", opacity: 1 },
+          { transform: "translate(calc(-50% + " + dx + "px), calc(-50% + " + (dy + 60) + "px)) rotate(" + rot + "deg)", opacity: 0 }
+        ], { duration: 750 + Math.random() * 300, easing: "cubic-bezier(.2,.7,.4,1)" })
+          .onfinish = (function (el) { return function () { el.remove(); }; })(bit);
+      }
+
+      var target = document.querySelector(btn.getAttribute("href"));
+      setTimeout(function () {
+        if (target) target.scrollIntoView({ behavior: "smooth" });
+      }, 450);
+    });
+  });
+}
+
+/* ---------------------------------------------------------
+   Fun-facts numbers count up when they scroll into view
+--------------------------------------------------------- */
+function initCountUp() {
+  var numbers = document.querySelectorAll(".stat-number[data-count]");
+  if (!numbers.length || prefersReducedMotion() || !("IntersectionObserver" in window)) return;
+
+  function run(el) {
+    var end = parseInt(el.getAttribute("data-count"), 10);
+    var suffix = el.getAttribute("data-suffix") || "";
+    var duration = 1600, startTime = null;
+    function step(time) {
+      if (!startTime) startTime = time;
+      var t = Math.min((time - startTime) / duration, 1);
+      var eased = 1 - Math.pow(1 - t, 3);
+      el.textContent = Math.round(end * eased) + suffix;
+      if (t < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  var observer = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (entry.isIntersecting) {
+        run(entry.target);
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.6 });
+
+  numbers.forEach(function (el) {
+    el.textContent = "0" + (el.getAttribute("data-suffix") || "");
+    observer.observe(el);
+  });
+}
 
 /* ---------------------------------------------------------
    Mobile nav toggle
